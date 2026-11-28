@@ -3,17 +3,17 @@ const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
-const { config } = require('./config');
-const logger = require('./config/logger');
-const { initIndices, recreateIndices } = require('./config/elasticsearch');
+const { config } = require('./src/config');
+const logger = require('./src/config/logger');
+const { initIndices, recreateIndices } = require('./src/config/elasticsearch');
 
-const { corsMiddleware } = require('./middlewares/cors.middleware');
-const errorHandler = require('./middlewares/error.middleware');
-const { reqLogger } = require('./middlewares/req.middleware');
+const { corsMiddleware } = require('./src/middlewares/cors.middleware');
+const errorHandler = require('./src/middlewares/error.middleware');
+const { reqLogger } = require('./src/middlewares/req.middleware');
 
-const searchRoutes = require('./routes/search.route');
-const searchConsumer = require('./kafka/consumer/search.consumer');
-const { disconnectAll } = require('./config/kafka');
+const searchRoutes = require('./src/routes/search.route');
+const searchConsumer = require('./src/kafka/consumer/search.consumer');
+const { disconnectAll } = require('./src/config/kafka');
 
 const app = express();
 

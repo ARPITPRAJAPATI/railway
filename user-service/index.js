@@ -11,7 +11,7 @@ const userRoutes = require('./src/routes/user.route.js');
 const { corsMiddleware } = require('./src/middlewares/cors.middleware.js');
 const errorHandler = require('./src/middlewares/error.middleware.js');
 const { reqLogger } = require('./src/middlewares/req.middleware.js');
-const { connectProducer, disconnectProducer } = require('./src/kafka');
+const { connectProducer, disconnectProducer } = require('./src/config/kafka.js');
 
 const app = express();
 

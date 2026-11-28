@@ -19,6 +19,20 @@ const consumer = kafka.consumer({
     heartbeatInterval: 3000,
 });
 
+const producer = kafka.producer({
+    allowAutoTopicCreation: true,
+    retry: { retries: 3 },
+});
+
+let isProducerConnected = false;
+
+const connectProducer = async () => {
+    if (!isProducerConnected) {
+        await producer.connect();
+        isProducerConnected = true;
+        logger.info('Kafka producer connected (DLQ)');
+    }
+};
 
 // Graceful shutdown
 const shutdown = async () => {
