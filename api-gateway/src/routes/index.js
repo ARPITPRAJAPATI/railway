@@ -33,7 +33,7 @@ router.get('/gateway/health', (req, res) => {
 
 // Register (step 1 — send OTP)
 router.post(
-    '/users/auth/register',
+    '/users/auth/send-otp',
     endpointRateLimit(5, 900000),   // 5 attempts / 15 min per IP
     userServiceProxy
 );
@@ -53,8 +53,8 @@ router.post(
 );
 
 // Refresh access token
-router.post(
-    '/users/auth/refresh-token',
+router.get(
+    '/users/auth/refresh',
     endpointRateLimit(20, 900000),
     userServiceProxy
 );

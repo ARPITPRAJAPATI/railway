@@ -1,6 +1,9 @@
 // this will do manage circuit breaker and call downstream service
 
+const axios = require('axios');
 const { config } = require("../config");
+const { ServiceUnavailableError, GatewayTimeoutError } = require('../utils/error');
+const logger = require('../config/logger');
 
 class circuitBreaker {
     constructor(serviceName, threshold = config.CIRCUIT_BREAKER_THRESHOLD,
@@ -10,14 +13,14 @@ class circuitBreaker {
         this.failureCount = 0;
         this.threshold = threshold;
         this.timeout = timeout;
-        this.state = 'closed';
+        this.state = 'CLOSED';
         this.nextAttempt = Date.now();
 
     }
     async execute(request) {
         if (this.state === 'OPEN') {
             if (Date.now() < this.nextAttempt) {
-                throw new ServiceUnavialError(`Service ${this.serviceName} is currently unavailable`)
+                throw new ServiceUnavailableError(`Service ${this.serviceName} is currently unavailable`)
             }
             this.state = 'HALF_OPEN';
             logger.info('circuit breaker HALF_OPEN for service: ', this.serviceName);
