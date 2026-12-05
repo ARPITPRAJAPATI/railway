@@ -109,8 +109,27 @@ model SeatSegmentLock {
 model IdempotencyRecord {
   id          String   @id @default(uuid())
   eventKey    String   @unique
+  response    Json?
   processedAt DateTime @default(now())
 
   @@index([eventKey])
   @@map("idempotency_records")
+}
+
+model OutboxEvent {
+  id            String    @id @default(uuid())
+  topic         String
+  eventKey      String
+  payload       Json
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  claimedAt     DateTime?
+  claimedBy     String?
+  lastError     String?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([publishedAt, nextAttemptAt])
+  @@index([createdAt])
+  @@map("outbox_events")
 }

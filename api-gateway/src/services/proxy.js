@@ -63,8 +63,11 @@ class circuitBreaker {
 
 const circuitBreakers = {
     userService: new circuitBreaker('userService'),
-    bookingService: new circuitBreaker('bookingService'),
+    adminService: new circuitBreaker('adminService'),
     searchService: new circuitBreaker('searchService'),
+    inventoryService: new circuitBreaker('inventoryService'),
+    bookingService: new circuitBreaker('bookingService'),
+    paymentService: new circuitBreaker('paymentService'),
 }
 
 /**
@@ -207,7 +210,12 @@ function createProxy(serviceName, serviceUrl) {
 //  Exports
 // ─────────────────────────────────────────────────────────────────────────────
 
+function getCircuitBreakerStatus() {
+    return Object.values(circuitBreakers).map((cb) => cb.getState());
+}
+
 module.exports = {
     createProxy,
     circuitBreakers,
+    getCircuitBreakerStatus,
 };

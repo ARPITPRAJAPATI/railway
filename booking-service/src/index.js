@@ -15,6 +15,7 @@ const prisma = require('./config/prisma');
 const bookingRoutes = require('./routes/booking.route');
 const bookingConsumer = require('./kafka/consumer/booking.consumer');
 const { startBookingExpiryJob, stopBookingExpiryJob } = require('./utils/bookingExpiry');
+const outbox = require('./utils/outbox');
 
 const app = express();
 
@@ -61,6 +62,7 @@ const startServer = async () => {
     try {
         await bookingConsumer.start();
         startBookingExpiryJob();
+        outbox.startRelay();
 
         const server = app.listen(config.PORT, () => {
             logger.info(`${config.SERVICE_NAME} is running on http://localhost:${config.PORT}`);
@@ -69,6 +71,7 @@ const startServer = async () => {
         const shutdown = async () => {
             logger.info('Shutting down gracefully...');
             stopBookingExpiryJob();
+            outbox.stopRelay();
 
             server.close(async () => {
                 await disconnectAll();

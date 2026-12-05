@@ -1,5 +1,5 @@
 const express = require('express');
-const { createProxy } = require('../services/proxy');
+const { createProxy, getCircuitBreakerStatus } = require('../services/proxy');
 const { requireAuth } = require('../middlewares/auth.middleware');
 const { ipRateLimit, endpointRateLimit, combinedRateLimit } = require('../middlewares/rateLimiting.middleware');
 const { config } = require('../config');
@@ -94,5 +94,58 @@ router.put(
     combinedRateLimit,
     userServiceProxy
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Admin Service — Protected admin routes
+// ─────────────────────────────────────────────────────────────────────────────
+const adminServiceProxy = createProxy('adminService', config.SERVICES.ADMIN_SERVICE_URL);
+
+router.post('/admins/stations/station', requireAuth, combinedRateLimit, adminServiceProxy);
+router.get('/admins/stations/station', requireAuth, combinedRateLimit, adminServiceProxy);
+router.post('/admins/trains/train', requireAuth, combinedRateLimit, adminServiceProxy);
+router.get('/admins/trains/train/:trainId', requireAuth, combinedRateLimit, adminServiceProxy);
+router.post('/admins/trains/route', requireAuth, combinedRateLimit, adminServiceProxy);
+router.post('/admins/schedules/schedule', requireAuth, combinedRateLimit, adminServiceProxy);
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Search Service — Public routes
+// ─────────────────────────────────────────────────────────────────────────────
+const searchServiceProxy = createProxy('searchService', config.SERVICES.SEARCH_SERVICE_URL);
+
+router.get('/search/trains', endpointRateLimit(60, 60000), searchServiceProxy);
+router.get('/search/autocomplete', endpointRateLimit(120, 60000), searchServiceProxy);
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Inventory Service
+// ─────────────────────────────────────────────────────────────────────────────
+const inventoryServiceProxy = createProxy('inventoryService', config.SERVICES.INVENTORY_SERVICE_URL);
+
+router.get('/inventory/schedules/:scheduleId/availability', endpointRateLimit(120, 60000), inventoryServiceProxy);
+router.get('/inventory/schedules/:scheduleId/seats', requireAuth, combinedRateLimit, inventoryServiceProxy);
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Booking Service — Authenticated routes
+// ─────────────────────────────────────────────────────────────────────────────
+const bookingServiceProxy = createProxy('bookingService', config.SERVICES.BOOKING_SERVICE_URL);
+
+router.post('/bookings/bookings', requireAuth, endpointRateLimit(5, 60000), bookingServiceProxy);
+router.get('/bookings/bookings', requireAuth, combinedRateLimit, bookingServiceProxy);
+router.get('/bookings/bookings/:bookingId', requireAuth, combinedRateLimit, bookingServiceProxy);
+router.post('/bookings/bookings/:bookingId/verify-payment', requireAuth, combinedRateLimit, bookingServiceProxy);
+router.post('/bookings/bookings/:bookingId/cancel', requireAuth, combinedRateLimit, bookingServiceProxy);
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Payment Service — Razorpay Webhook (public)
+// ─────────────────────────────────────────────────────────────────────────────
+const paymentServiceProxy = createProxy('paymentService', config.SERVICES.PAYMENT_SERVICE_URL);
+
+router.post('/payments/webhooks/razorpay', paymentServiceProxy);
+
+router.get('/gateway/circuit-breakers', (req, res) => {
+    res.status(200).json({
+        success: true,
+        circuitBreakers: getCircuitBreakerStatus(),
+    });
+});
 
 module.exports = router;

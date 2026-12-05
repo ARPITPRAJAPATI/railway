@@ -18,6 +18,11 @@ const config = {
 
     SERVICES: {
         USER_SERVICE_URL: process.env.USER_SERVICE_URL || 'http://localhost:4001',
+        ADMIN_SERVICE_URL: process.env.ADMIN_SERVICE_URL || 'http://localhost:4002',
+        SEARCH_SERVICE_URL: process.env.SEARCH_SERVICE_URL || 'http://localhost:4003',
+        BOOKING_SERVICE_URL: process.env.BOOKING_SERVICE_URL || 'http://localhost:4005',
+        PAYMENT_SERVICE_URL: process.env.PAYMENT_SERVICE_URL || 'http://localhost:4006',
+        INVENTORY_SERVICE_URL: process.env.INVENTORY_SERVICE_URL || 'http://localhost:4007',
     },
 
     SERVICE_TIMEOUT_MS: parseInt(process.env.SERVICE_TIMEOUT_MS || '60000', 10),
