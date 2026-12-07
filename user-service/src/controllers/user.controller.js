@@ -16,3 +16,15 @@ exports.getprofile = asyncHandler(async (req, res) => {
 });
 
 exports.getProfile = exports.getprofile;
+
+exports.getUserById = asyncHandler(async (req, res) => {
+    const { userId } = req.params;
+    if (!userId) {
+        throw new BadRequestError("invalid user id");
+    }
+    const user = await userService.getProfile(userId);
+    return res.status(200).json({
+        success: true,
+        data: user,
+    });
+});

@@ -26,8 +26,15 @@ app.set('trust proxy', 1); // Trust first proxy for accurate req.ip behind nginx
 app.use(helmet());
 app.use(corsMiddleware);
 
-// Body parsing
-app.use(express.json({ limit: '10mb' }));
+// Body parsing (preserve raw bytes on webhook endpoints for signature verification)
+app.use(express.json({
+    limit: '10mb',
+    verify: (req, _res, buf) => {
+        if (req.originalUrl.includes('/webhooks/')) {
+            req.rawBody = buf;
+        }
+    },
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 

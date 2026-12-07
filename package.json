@@ -22,7 +22,13 @@
     "dev:admin": "npm run dev --workspace=admin-service",
     "start:admin": "npm run start --workspace=admin-service",
     "dev:search": "npm run dev --workspace=search-service",
-    "start:search": "npm run start --workspace=search-service"
+    "start:search": "npm run start --workspace=search-service",
+    "dev:inventory": "npm --prefix inventory-service run dev",
+    "start:inventory": "npm --prefix inventory-service run start",
+    "dev:booking": "npm --prefix booking-service run dev",
+    "start:booking": "npm --prefix booking-service run start",
+    "dev:payment": "npm --prefix payment-service run dev",
+    "start:payment": "npm --prefix payment-service run start"
   },
   "keywords": [],
   "author": "",

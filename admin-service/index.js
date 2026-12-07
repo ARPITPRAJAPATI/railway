@@ -43,6 +43,7 @@ app.get('/health', (req, res) => {
 
 // API Routes
 app.use('/stations', stationRoutes);
+app.use('/station', stationRoutes);
 app.use('/trains', trainRoutes);
 app.use('/schedules', scheduleRoutes);
 

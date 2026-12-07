@@ -102,7 +102,11 @@ const adminServiceProxy = createProxy('adminService', config.SERVICES.ADMIN_SERV
 
 router.post('/admins/stations/station', requireAuth, combinedRateLimit, adminServiceProxy);
 router.get('/admins/stations/station', requireAuth, combinedRateLimit, adminServiceProxy);
+router.get('/admins/stations/station/:stationId', requireAuth, combinedRateLimit, adminServiceProxy);
+router.put('/admins/stations/station/:stationId', requireAuth, combinedRateLimit, adminServiceProxy);
+router.delete('/admins/stations/station/:stationId', requireAuth, combinedRateLimit, adminServiceProxy);
 router.post('/admins/trains/train', requireAuth, combinedRateLimit, adminServiceProxy);
+router.get('/admins/trains/train', requireAuth, combinedRateLimit, adminServiceProxy);
 router.get('/admins/trains/train/:trainId', requireAuth, combinedRateLimit, adminServiceProxy);
 router.post('/admins/trains/route', requireAuth, combinedRateLimit, adminServiceProxy);
 router.post('/admins/schedules/schedule', requireAuth, combinedRateLimit, adminServiceProxy);

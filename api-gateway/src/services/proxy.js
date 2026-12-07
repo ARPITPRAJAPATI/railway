@@ -181,11 +181,12 @@ function createProxy(serviceName, serviceUrl) {
             const servicePath = '/' + pathParts.slice(1).join('/');
             logger.info(servicePath);
 
+            const payload = req.rawBody ?? req.body;
             const result = await forwardRequest(
                 serviceUrl,
                 servicePath + (req.url.includes('?') ? req.url.substring(req.url.indexOf('?')) : ''),
                 req.method,
-                req.body,
+                payload,
                 req.headers,
                 circuitBreaker
             );

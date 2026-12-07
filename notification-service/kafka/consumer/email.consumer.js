@@ -1,15 +1,23 @@
-const { consumer } = require('../../config/kafka');
+const { consumer, producer, connectProducer } = require('../../config/kafka');
 const emailService = require('../../services/email.service');
 const logger = require('../../config/logger');
 const { KAFKA_TOPICS } = require('../../constants/topics');
+const { withDLQ } = require('../../../shared/utils/dlqHandler');
 
 class EmailConsumer {
     async start() {
         try {
             await consumer.connect();
+            await connectProducer();
             logger.info('Email consumer connected to Kafka broker');
 
-            const topics = [KAFKA_TOPICS.OTP_EMAIL, KAFKA_TOPICS.WELCOME_EMAIL];
+            const topics = [
+                KAFKA_TOPICS.OTP_EMAIL,
+                KAFKA_TOPICS.WELCOME_EMAIL,
+                KAFKA_TOPICS.BOOKING_CONFIRMED,
+                KAFKA_TOPICS.BOOKING_CANCELLED,
+                KAFKA_TOPICS.BOOKING_FAILED,
+            ];
             await consumer.subscribe({
                 topics,
                 fromBeginning: false,
@@ -18,20 +26,10 @@ class EmailConsumer {
             logger.info(`Subscribed to Kafka topics: ${topics.join(', ')}`);
 
             await consumer.run({
-                eachMessage: async ({ topic, partition, message }) => {
-                    const rawValue = message.value?.toString();
+                eachMessage: withDLQ(producer, KAFKA_TOPICS.DLQ_NOTIFICATION, logger, async ({ topic, partition, parsedValue }) => {
                     logger.info(`Received event from topic [${topic}] (partition ${partition})`);
-
-                    let data;
-                    try {
-                        data = JSON.parse(rawValue);
-                    } catch (parseErr) {
-                        logger.error(`Failed to parse JSON message from topic ${topic}:`, parseErr.message);
-                        return;
-                    }
-
-                    await this.handleMessage(topic, data);
-                },
+                    await this.handleMessage(topic, parsedValue);
+                }),
             });
 
             logger.info('Email consumer is actively listening for notification events...');
@@ -42,21 +40,29 @@ class EmailConsumer {
     }
 
     async handleMessage(topic, data) {
-        try {
-            switch (topic) {
-                case KAFKA_TOPICS.OTP_EMAIL:
-                    await this.handleOtpEmail(data);
-                    break;
+        switch (topic) {
+            case KAFKA_TOPICS.OTP_EMAIL:
+                await this.handleOtpEmail(data);
+                break;
 
-                case KAFKA_TOPICS.WELCOME_EMAIL:
-                    await this.handleWelcomeEmail(data);
-                    break;
+            case KAFKA_TOPICS.WELCOME_EMAIL:
+                await this.handleWelcomeEmail(data);
+                break;
 
-                default:
-                    logger.warn(`Unknown Kafka topic received: ${topic}`);
-            }
-        } catch (error) {
-            logger.error(`Error processing message from topic ${topic}:`, error.message);
+            case KAFKA_TOPICS.BOOKING_CONFIRMED:
+                await this.handleBookingConfirmed(data);
+                break;
+
+            case KAFKA_TOPICS.BOOKING_CANCELLED:
+                await this.handleBookingCancelled(data);
+                break;
+
+            case KAFKA_TOPICS.BOOKING_FAILED:
+                await this.handleBookingFailed(data);
+                break;
+
+            default:
+                logger.warn(`Unknown Kafka topic received: ${topic}`);
         }
     }
 
@@ -76,6 +82,30 @@ class EmailConsumer {
             return;
         }
         await emailService.sendWelcomeEmail(email, firstName || 'User');
+    }
+
+    async handleBookingConfirmed(data) {
+        if (!data?.email || !data?.bookingId) {
+            logger.warn('Skipping booking confirmed email: missing email or bookingId', { bookingId: data?.bookingId });
+            return;
+        }
+        await emailService.sendBookingConfirmedEmail(data);
+    }
+
+    async handleBookingCancelled(data) {
+        if (!data?.email || !data?.bookingId) {
+            logger.warn('Skipping booking cancelled email: missing email or bookingId', { bookingId: data?.bookingId });
+            return;
+        }
+        await emailService.sendBookingCancelledEmail(data);
+    }
+
+    async handleBookingFailed(data) {
+        if (!data?.email || !data?.bookingId) {
+            logger.warn('Skipping booking failed email: missing email or bookingId', { bookingId: data?.bookingId });
+            return;
+        }
+        await emailService.sendBookingFailedEmail(data);
     }
 
     async stop() {
