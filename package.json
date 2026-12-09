@@ -28,7 +28,9 @@
     "dev:booking": "npm --prefix booking-service run dev",
     "start:booking": "npm --prefix booking-service run start",
     "dev:payment": "npm --prefix payment-service run dev",
-    "start:payment": "npm --prefix payment-service run start"
+    "start:payment": "npm --prefix payment-service run start",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build"
   },
   "keywords": [],
   "author": "",

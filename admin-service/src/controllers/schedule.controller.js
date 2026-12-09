@@ -18,9 +18,23 @@ exports.createSchedule = asyncHandler(async (req, res) => {
 })
 
 exports.getAllSchedules = asyncHandler(async (req, res) => {
+    const schedules = await scheduleService.getAllSchedules(req.query);
+    return res.status(200).json({
+        success: true,
+        data: schedules,
+    });
+});
 
-})
+exports.cancelSchedule = asyncHandler(async (req, res) => {
+    const { scheduleId } = req.params;
+    if (!scheduleId) {
+        throw new BadRequestError('ScheduleId is missing');
+    }
 
-exports.getScheduleById = asyncHandler(async (req, res) => {
-
-})
+    const schedule = await scheduleService.cancelSchedule(scheduleId);
+    return res.status(200).json({
+        success: true,
+        message: 'Schedule cancelled',
+        data: schedule,
+    });
+});

@@ -59,9 +59,21 @@ router.get(
     userServiceProxy
 );
 
+router.post(
+    '/users/auth/refresh',
+    endpointRateLimit(20, 900000),
+    userServiceProxy
+);
+
 // Google OAuth
 router.post(
     '/users/auth/google',
+    endpointRateLimit(10, 900000),
+    userServiceProxy
+);
+
+router.post(
+    '/users/auth/google-auth',
     endpointRateLimit(10, 900000),
     userServiceProxy
 );
@@ -110,6 +122,8 @@ router.get('/admins/trains/train', requireAuth, combinedRateLimit, adminServiceP
 router.get('/admins/trains/train/:trainId', requireAuth, combinedRateLimit, adminServiceProxy);
 router.post('/admins/trains/route', requireAuth, combinedRateLimit, adminServiceProxy);
 router.post('/admins/schedules/schedule', requireAuth, combinedRateLimit, adminServiceProxy);
+router.get('/admins/schedules/schedule', requireAuth, combinedRateLimit, adminServiceProxy);
+router.put('/admins/schedules/schedule/:scheduleId', requireAuth, combinedRateLimit, adminServiceProxy);
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Search Service — Public routes

@@ -6,6 +6,15 @@ const getDeviceFingerprint = require("../utils/deviceFingerprint");
 
 
 
+const isProd = config.NODE_ENV === 'production';
+
+const cookieOptions = (maxAge) => ({
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'strict' : 'lax',
+    maxAge,
+});
+
 // 1. Ensure sendOTP is properly closed:
 exports.sendOTP = asyncHandler(async (req, res, next) => {
     const { firstName, lastName, email, password, confirmPassword } = req.body;
@@ -16,11 +25,7 @@ exports.sendOTP = asyncHandler(async (req, res, next) => {
         throw new BadRequestError("password mismatch");
     }
     const { otpSessionId } = await authService.sendOTP(firstName, lastName, email, password);
-    res.cookie("otp_session", otpSessionId, {
-        httpOnly: true,
-        secure: true,
-        maxAge: config.OTP_TTL * 1000
-    }).status(200).json({
+    res.cookie("otp_session", otpSessionId, cookieOptions(config.OTP_TTL * 1000)).status(200).json({
         success: true,
         message: "OTP sent Successfully"
     });
@@ -51,18 +56,8 @@ exports.login = asyncHandler(async (req, res) => {
     }
     const deviceId = getDeviceFingerprint(req);
     const { accessToken, refreshToken, loggedInUser } = await authService.login(email, password, deviceId);
-    res.cookie("accessToken", accessToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "strict",
-        maxAge: config.ACCESS_TOKEN_EXP_SEC * 1000
-    })
-    res.cookie("refreshToken", refreshToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "strict",
-        maxAge: config.REFRESH_TOKEN_EXP_SEC * 1000
-    }).status(200).json({
+    res.cookie("accessToken", accessToken, cookieOptions(config.ACCESS_TOKEN_EXP_SEC * 1000))
+    res.cookie("refreshToken", refreshToken, cookieOptions(config.REFRESH_TOKEN_EXP_SEC * 1000)).status(200).json({
         success: true,
         message: "User Logged In Successfully",
         loggedInUser
@@ -76,18 +71,8 @@ exports.rotateRefreshToken = asyncHandler(async (req, res) => {
     }
     const deviceId = getDeviceFingerprint(req);
     const { newAccessToken, newRefreshToken } = await authService.rotateRefreshToken(refreshToken, deviceId);
-    res.cookie("accessToken", newAccessToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "strict",
-        maxAge: config.ACCESS_TOKEN_EXP_SEC * 1000
-    })
-    res.cookie("refreshToken", newRefreshToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "strict",
-        maxAge: config.REFRESH_TOKEN_EXP_SEC * 1000
-    })
+    res.cookie("accessToken", newAccessToken, cookieOptions(config.ACCESS_TOKEN_EXP_SEC * 1000))
+    res.cookie("refreshToken", newRefreshToken, cookieOptions(config.REFRESH_TOKEN_EXP_SEC * 1000))
     res.status(200).json({
         success: true,
         message: "Refresh Token Rotated Successfully",
@@ -101,21 +86,25 @@ exports.verifyGoogleIdToken = asyncHandler(async (req, res) => {
     const deviceId = getDeviceFingerprint(req);
     const { accessToken, refreshToken, loggedInUser } = await authService.verifyGoogleIdToken(idToken, deviceId);
 
-    res.cookie("accessToken", accessToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "strict",
-        maxAge: config.ACCESS_TOKEN_EXP_SEC * 1000
-    });
-    res.cookie("refreshToken", refreshToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "strict",
-        maxAge: config.REFRESH_TOKEN_EXP_SEC * 1000
-    });
+    res.cookie("accessToken", accessToken, cookieOptions(config.ACCESS_TOKEN_EXP_SEC * 1000));
+    res.cookie("refreshToken", refreshToken, cookieOptions(config.REFRESH_TOKEN_EXP_SEC * 1000));
     res.status(200).json({
         success: true,
         message: "User Logged In Successfully",
         loggedInUser
+    });
+});
+
+exports.logout = asyncHandler(async (req, res) => {
+    const clearOpts = {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? 'strict' : 'lax',
+    };
+    res.clearCookie("accessToken", clearOpts);
+    res.clearCookie("refreshToken", clearOpts);
+    res.status(200).json({
+        success: true,
+        message: "Logged out successfully",
     });
 });
