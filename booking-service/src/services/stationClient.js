@@ -5,6 +5,7 @@ const logger = require('../config/logger');
 const client = axios.create({
     baseURL: config.ADMIN_SERVICE_URL,
     timeout: 5000,
+    proxy: false,
     headers: {
         'Content-Type': 'application/json',
         'x-internal-service-key': config.INTERNAL_SERVICE_KEY,

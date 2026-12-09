@@ -81,6 +81,7 @@ async function forwardRequest(serviceUrl, path, method, data, headers, circuitBr
         method,
         url,
         timeout: config.SERVICE_TIMEOUT_MS,
+        proxy: false,
         headers: {
             ...headers,
             // Remove host header to avoid conflicts

@@ -38,12 +38,17 @@ export default function StationAutocomplete({ label, value, onChange, placeholde
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Sync external value changes
+  // Sync external value changes only when cleared or changed externally (not mid-selection)
+  const selectedCodeRef = useRef(value || '');
   useEffect(() => {
-    if (value !== undefined && value !== query) setQuery(value);
+    if (value !== undefined && value !== selectedCodeRef.current) {
+      selectedCodeRef.current = value;
+      setQuery(value);
+    }
   }, [value]);
 
   const handleSelect = (station) => {
+    selectedCodeRef.current = station.code;
     setQuery(`${station.name} (${station.code})`);
     onChange(station.code, station.name);
     setOpen(false);
@@ -56,8 +61,10 @@ export default function StationAutocomplete({ label, value, onChange, placeholde
         type="text"
         value={query}
         onChange={(e) => {
-          setQuery(e.target.value);
-          if (e.target.value.length < 2) onChange('', '');
+          const val = e.target.value;
+          setQuery(val);
+          selectedCodeRef.current = val.trim();
+          onChange(val.trim(), '');
         }}
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         placeholder={placeholder}
@@ -69,7 +76,7 @@ export default function StationAutocomplete({ label, value, onChange, placeholde
         </div>
       )}
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-30 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+        <ul className="absolute z-30 w-full mt-1 bg-white text-gray-900 border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
           {suggestions.map((s) => (
             <li
               key={s.stationId || s.code}

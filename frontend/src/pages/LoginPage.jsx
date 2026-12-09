@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/auth.store';
 import { authApi } from '../api/auth.api';
@@ -25,7 +25,63 @@ export default function LoginPage() {
   // OTP form
   const [otp, setOtp] = useState('');
 
+  const googleBtnRef = useRef(null);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const redirect = searchParams.get('redirect') || '/';
+
+  const handleGoogleCredential = useCallback(async (response) => {
+    if (!response?.credential) return;
+    setError('');
+    setLoading(true);
+    try {
+      const res = await authApi.googleAuth(response.credential);
+      const user = res.loggedInUser || res.data?.user || res.data;
+      setUser(user);
+      showToast('Signed in with Google!', 'success');
+      navigate(redirect, { replace: true });
+    } catch (err) {
+      setError(err.message || 'Google sign-in failed');
+    } finally {
+      setLoading(false);
+    }
+  }, [navigate, redirect, setUser, showToast]);
+
+  useEffect(() => {
+    if (!googleClientId || tab === 'otp' || !googleBtnRef.current) return;
+
+    const renderGoogleButton = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleGoogleCredential,
+      });
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: 360,
+        text: 'continue_with',
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      renderGoogleButton();
+      return;
+    }
+
+    const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', renderGoogleButton);
+      return () => existingScript.removeEventListener('load', renderGoogleButton);
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = renderGoogleButton;
+    document.head.appendChild(script);
+  }, [googleClientId, tab, handleGoogleCredential]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -83,7 +139,7 @@ export default function LoginPage() {
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary-900">Welcome to IRCTC</h1>
+          <h1 className="text-3xl font-bold text-primary-900">Welcome to Railway</h1>
           <p className="text-gray-500 mt-2">Book train tickets seamlessly</p>
         </div>
 
@@ -93,17 +149,15 @@ export default function LoginPage() {
             <div className="flex mb-6 border-b">
               <button
                 onClick={() => { setTab('login'); setError(''); }}
-                className={`flex-1 pb-3 text-sm font-semibold border-b-2 transition-colors ${
-                  tab === 'login' ? 'border-primary-900 text-primary-900' : 'border-transparent text-gray-400 hover:text-gray-600'
-                }`}
+                className={`flex-1 pb-3 text-sm font-semibold border-b-2 transition-colors ${tab === 'login' ? 'border-primary-900 text-primary-900' : 'border-transparent text-gray-400 hover:text-gray-600'
+                  }`}
               >
                 Login
               </button>
               <button
                 onClick={() => { setTab('register'); setError(''); }}
-                className={`flex-1 pb-3 text-sm font-semibold border-b-2 transition-colors ${
-                  tab === 'register' ? 'border-primary-900 text-primary-900' : 'border-transparent text-gray-400 hover:text-gray-600'
-                }`}
+                className={`flex-1 pb-3 text-sm font-semibold border-b-2 transition-colors ${tab === 'register' ? 'border-primary-900 text-primary-900' : 'border-transparent text-gray-400 hover:text-gray-600'
+                  }`}
               >
                 Register
               </button>
@@ -151,6 +205,17 @@ export default function LoginPage() {
                 Back to register
               </button>
             </form>
+          )}
+
+          {tab !== 'otp' && googleClientId && (
+            <div className="mt-6">
+              <div className="relative flex items-center justify-center mb-4">
+                <div className="border-t border-gray-200 w-full" />
+                <span className="bg-white px-3 text-xs uppercase tracking-wider text-gray-400">or</span>
+                <div className="border-t border-gray-200 w-full" />
+              </div>
+              <div ref={googleBtnRef} className="flex justify-center" />
+            </div>
           )}
         </div>
       </div>

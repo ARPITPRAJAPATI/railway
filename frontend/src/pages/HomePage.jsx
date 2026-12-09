@@ -14,7 +14,7 @@ export default function HomePage() {
       bookingApi.list(null, 1, 3).then((res) => {
         const data = res.data || res;
         setRecentBookings(data.bookings || []);
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [isAuthenticated]);
 
@@ -26,7 +26,7 @@ export default function HomePage() {
           <h1 className="text-4xl md:text-5xl font-bold mb-3">Book Train Tickets</h1>
           <p className="text-primary-200 text-lg mb-8">Search, compare and book — the smarter way to travel by rail</p>
 
-          <div className="bg-white rounded-xl p-6 shadow-xl">
+          <div className="bg-white text-gray-900 rounded-xl p-6 shadow-xl">
             <SearchForm />
           </div>
         </div>

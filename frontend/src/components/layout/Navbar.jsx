@@ -15,8 +15,16 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2 font-bold text-xl tracking-wide">
-            <span className="bg-white text-primary-900 rounded px-1.5 py-0.5 text-sm font-black">IR</span>
-            <span>IRCTC</span>
+            <span className="bg-white text-primary-900 rounded-md p-1 flex items-center justify-center">
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="3" width="16" height="14" rx="3" />
+                <path d="M4 11h16" />
+                <circle cx="8.5" cy="14" r="1" fill="currentColor" />
+                <circle cx="15.5" cy="14" r="1" fill="currentColor" />
+                <path d="M8 17l-2.5 4M16 17l2.5 4M7 20h10" />
+              </svg>
+            </span>
+            <span>Railway</span>
           </Link>
 
           <div className="flex items-center gap-1 sm:gap-2">
