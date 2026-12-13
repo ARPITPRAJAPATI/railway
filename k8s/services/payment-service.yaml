@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: payment-service
-          image: aruhehe/railway-payment-service:5
+          image: aruhehe/railway-payment-service:6
           ports:
             - containerPort: 4006
           env:
