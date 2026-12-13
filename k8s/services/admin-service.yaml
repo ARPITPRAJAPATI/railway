@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: admin-service
-          image: aruhehe/railway-admin-service:5
+          image: aruhehe/railway-admin-service:6
           ports:
             - containerPort: 4002
           env:
