@@ -8,8 +8,6 @@ RUN npm ci --omit=dev || npm install --omit=dev
 
 COPY search-service/ ./
 
-RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
-
 ENV NODE_ENV=production
 EXPOSE 4003
 
