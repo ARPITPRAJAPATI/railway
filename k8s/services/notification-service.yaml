@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: railway
+  labels:
+    app: notification-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+        - name: notification-service
+          image: aruhehe/railway-notification-service:latest
+          env:
+            - name: SENDGRID_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: SENDGRID_API_KEY
+            - name: MAIL_SEND
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: MAIL_SEND
+          envFrom:
+            - configMapRef:
+                name: railway-config
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"

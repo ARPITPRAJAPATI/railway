@@ -1,0 +1,154 @@
+pipeline {
+    agent { label 'Node' }
+
+    environment {
+        APP_NAME        = 'Railway Microservices (IRCTC)'
+        REPO_URL        = 'https://github.com/ARPITPRAJAPATI/railway.git'
+        DOCKER_USER     = 'aruhehe'
+        ARGOCD_URL      = 'https://<WORKER_OR_EKS_NODE_IP>:<ARGOCD_NODEPORT>'
+        NOTIFICATION_TO = 'arpitprajapati2005@gmail.com'
+        TARGET_TAG      = "${params.IMAGE_TAG ?: 'latest'}"
+        SERVICES        = 'frontend api-gateway user-service admin-service search-service notification-service booking-service payment-service inventory-service'
+    }
+
+    parameters {
+        string(name: 'IMAGE_TAG', defaultValue: 'latest', description: 'Docker image tag for all 9 Railway microservices')
+    }
+
+    stages {
+        stage('Validate Parameters') {
+            steps {
+                script {
+                    echo "Target Deploy Version for all 9 microservices -> Tag: ${env.TARGET_TAG}"
+                }
+            }
+        }
+
+        stage('Workspace Cleanup') {
+            steps {
+                cleanWs()
+            }
+        }
+
+        stage('Git Checkout: Main') {
+            steps {
+                git branch: 'main', changelog: false, poll: false, url: "${env.REPO_URL}"
+            }
+        }
+
+        stage('Update Kubernetes Manifests') {
+            steps {
+                script {
+                    echo "Updating k8s/services/*.yaml with tag ${env.TARGET_TAG}..."
+                    for (svc in env.SERVICES.split(' ')) {
+                        sh "sed -i 's|image: ${DOCKER_USER}/railway-${svc}:.*|image: ${DOCKER_USER}/railway-${svc}:${env.TARGET_TAG}|g' k8s/services/${svc}.yaml"
+                    }
+                }
+            }
+        }
+
+        stage('Pre-Flight Manifest Validation') {
+            steps {
+                script {
+                    echo "Validating Kubernetes manifest tags before commit..."
+                    for (svc in env.SERVICES.split(' ')) {
+                        sh "grep 'image: ${DOCKER_USER}/railway-${svc}:${env.TARGET_TAG}' k8s/services/${svc}.yaml"
+                    }
+                    echo "All 9 manifests successfully verified!"
+                }
+            }
+        }
+
+        stage('Git: Commit & Push to GitOps Repo') {
+            steps {
+                script {
+                    withCredentials([usernamePassword(credentialsId: 'github', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
+                        sh """
+                            git config user.name "ARPITPRAJAPATI"
+                            git config user.email "${env.NOTIFICATION_TO}"
+
+                            if git diff --quiet k8s/services/; then
+                                echo "No changes detected in image tags. Skipping commit."
+                            else
+                                git add k8s/services/*.yaml
+                                git commit -m "chore(gitops): bump railway microservices to tag ${env.TARGET_TAG} [skip ci]"
+                                git push https://\${GIT_USER}:\${GIT_TOKEN}@github.com/ARPITPRAJAPATI/railway.git HEAD:main
+                                echo "Pushed updated manifests to GitHub for ArgoCD reconciliation!"
+                            fi
+                        """
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                echo "GitOps CD Pipeline Completed! ArgoCD is reconciling state on EKS."
+                emailext (
+                    attachLog: true,
+                    to: "${env.NOTIFICATION_TO}",
+                    subject: "[SUCCESS] ${env.APP_NAME} - Deployment Triggered (#${env.BUILD_NUMBER})",
+                    mimeType: 'text/html',
+                    body: """
+                        <!DOCTYPE html>
+                        <html>
+                        <body style="font-family: Arial, sans-serif; background-color: #0f172a; color: #f8fafc; padding: 20px;">
+                            <div style="max-width: 600px; margin: auto; background-color: #1e293b; border-radius: 12px; padding: 24px; border: 1px solid #334155;">
+                                <h2 style="color: #10b981; margin-top: 0;">Deployment Triggered Successfully!</h2>
+                                <p style="color: #94a3b8;">The GitOps CD pipeline updated all 9 microservice manifests and pushed to GitHub. ArgoCD is syncing changes to AWS EKS.</p>
+                                <table style="width: 100%; border-collapse: collapse; margin: 20px 0; color: #f8fafc;">
+                                    <tr style="border-bottom: 1px solid #334155;">
+                                        <td style="padding: 10px; color: #94a3b8;">Application</td>
+                                        <td style="padding: 10px; font-weight: bold;">${env.APP_NAME}</td>
+                                    </tr>
+                                    <tr style="border-bottom: 1px solid #334155;">
+                                        <td style="padding: 10px; color: #94a3b8;">Build Number</td>
+                                        <td style="padding: 10px; font-weight: bold;">#${env.BUILD_NUMBER}</td>
+                                    </tr>
+                                    <tr style="border-bottom: 1px solid #334155;">
+                                        <td style="padding: 10px; color: #94a3b8;">Deployed Tag</td>
+                                        <td style="padding: 10px; font-family: monospace; color: #38bdf8;">${env.TARGET_TAG}</td>
+                                    </tr>
+                                </table>
+                                <div style="margin-top: 24px;">
+                                    <a href="${env.ARGOCD_URL}" style="background-color: #2563eb; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-right: 12px;">Open ArgoCD UI</a>
+                                    <a href="${env.BUILD_URL}" style="background-color: #475569; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none;">View Jenkins Logs</a>
+                                </div>
+                            </div>
+                        </body>
+                        </html>
+                    """
+                )
+            }
+        }
+        failure {
+            script {
+                echo "GitOps CD Pipeline Failed!"
+                emailext (
+                    attachLog: true,
+                    to: "${env.NOTIFICATION_TO}",
+                    subject: "[FAILED] ${env.APP_NAME} - Deployment Failed (#${env.BUILD_NUMBER})",
+                    mimeType: 'text/html',
+                    body: """
+                        <!DOCTYPE html>
+                        <html>
+                        <body style="font-family: Arial, sans-serif; background-color: #0f172a; color: #f8fafc; padding: 20px;">
+                            <div style="max-width: 600px; margin: auto; background-color: #1e293b; border-radius: 12px; padding: 24px; border: 1px solid #ef4444;">
+                                <h2 style="color: #ef4444; margin-top: 0;">Deployment Pipeline Failed</h2>
+                                <p style="color: #94a3b8;">An error occurred while updating or pushing Kubernetes manifests to GitHub.</p>
+                                <p><strong>Job:</strong> ${env.JOB_NAME}</p>
+                                <p><strong>Build Number:</strong> #${env.BUILD_NUMBER}</p>
+                                <div style="margin-top: 20px;">
+                                    <a href="${env.BUILD_URL}console" style="background-color: #ef4444; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: bold;">Check Error Logs</a>
+                                </div>
+                            </div>
+                        </body>
+                        </html>
+                    """
+                )
+            }
+        }
+    }
+}

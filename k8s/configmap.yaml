@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: railway-config
+  namespace: railway
+data:
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"
+  ALLOWED_ORIGINS: "*"
+
+  # Internal Kubernetes CoreDNS Service URLs (same namespace: railway)
+  USER_SERVICE_URL: "http://user-service:4001"
+  ADMIN_SERVICE_URL: "http://admin-service:4002"
+  SEARCH_SERVICE_URL: "http://search-service:4003"
+  BOOKING_SERVICE_URL: "http://booking-service:4005"
+  PAYMENT_SERVICE_URL: "http://payment-service:4006"
+  INVENTORY_SERVICE_URL: "http://inventory-service:4007"
+
+  # Infrastructure endpoints
+  KAFKA_BROKER: "kafka-service:9092"
+  ELASTICSEARCH_URL: "http://elasticsearch-service:9200"
+  ES_RECREATE_INDICES: "false"
+
+  # Auth & Rate Limit settings
+  ACCESS_TOKEN_EXP: "15m"
+  REFRESH_TOKEN_EXP: "7d"
+  ACCESS_TOKEN_EXP_SEC: "900"
+  REFRESH_TOKEN_EXP_SEC: "604800"
+  RATE_LIMIT_WINDOW_MS: "900000"
+  RATE_LIMIT_MAX_REQUESTS: "100"
+  SERVICE_TIMEOUT_MS: "60000"
+  CIRCUIT_BREAKER_THRESHOLD: "5"
+  CIRCUIT_BREAKER_TIMEOUT: "60000"
+
+  # OTP & Booking/Inventory TTLs
+  OTP_TTL: "300"
+  OTP_RATE_MAX_PER_HOUR: "5"
+  OTP_MAX_VERIFY_ATTEMPTS: "5"
+  LOCK_TTL_SECONDS: "300"
+  LOCK_EXPIRY_INTERVAL_MS: "60000"
+  BOOKING_TTL_SECONDS: "600"
+  BOOKING_EXPIRY_CHECK_INTERVAL_MS: "30000"
+  PAYMENT_GATEWAY: "razorpay"

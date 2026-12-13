@@ -136,6 +136,8 @@ secrets/
 credentials/
 .secrets
 serviceAccountKey.json
+k8s/*secret*.yaml
+!k8s/*secret*.example.yaml
 
 # ============ Prisma ============
 # Prisma migrations (optional - some teams commit these)

@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-service
+  namespace: railway
+  labels:
+    app: booking-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: booking-service
+  template:
+    metadata:
+      labels:
+        app: booking-service
+    spec:
+      containers:
+        - name: booking-service
+          image: aruhehe/railway-booking-service:latest
+          ports:
+            - containerPort: 4005
+          env:
+            - name: PORT
+              value: "4005"
+            - name: KAFKA_CLIENT_ID
+              value: "booking-service"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: BOOKING_DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: REDIS_URL
+            - name: INTERNAL_SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: INTERNAL_SERVICE_KEY
+          envFrom:
+            - configMapRef:
+                name: railway-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4005
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "192Mi"
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service
+  namespace: railway
+spec:
+  selector:
+    app: booking-service
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 4005
+      targetPort: 4005

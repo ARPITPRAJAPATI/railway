@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: railway
+  labels:
+    app: user-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: aruhehe/railway-user-service:latest
+          ports:
+            - containerPort: 4001
+          env:
+            - name: PORT
+              value: "4001"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: USER_DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: REDIS_URL
+            - name: JWT_ACCESS_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: JWT_ACCESS_SECRET
+            - name: JWT_REFRESH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: JWT_REFRESH_SECRET
+            - name: OTP_HMAC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: OTP_HMAC_SECRET
+            - name: SENDGRID_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: SENDGRID_API_KEY
+            - name: MAIL_SEND
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: MAIL_SEND
+          envFrom:
+            - configMapRef:
+                name: railway-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 4001
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "192Mi"
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: railway
+spec:
+  selector:
+    app: user-service
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 4001
+      targetPort: 4001

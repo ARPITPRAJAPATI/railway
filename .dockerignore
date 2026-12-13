@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+.git
+.gitignore
+dist
+**/dist
+logs
+**/logs
+*.log
+.env
+**/.env
+k8s
+gitops
+Jenkinsfile*
+md
+scripts
