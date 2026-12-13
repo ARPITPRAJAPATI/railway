@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: notification-service
-          image: aruhehe/railway-notification-service:4
+          image: aruhehe/railway-notification-service:5
           env:
             - name: SENDGRID_API_KEY
               valueFrom:

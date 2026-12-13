@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: search-service
-          image: aruhehe/railway-search-service:4
+          image: aruhehe/railway-search-service:5
           ports:
             - containerPort: 4003
           env:

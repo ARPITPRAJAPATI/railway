@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: aruhehe/railway-frontend:4
+          image: aruhehe/railway-frontend:5
           ports:
             - containerPort: 80
           resources:

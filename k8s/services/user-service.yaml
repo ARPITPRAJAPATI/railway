@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: user-service
-          image: aruhehe/railway-user-service:4
+          image: aruhehe/railway-user-service:5
           ports:
             - containerPort: 4001
           env:
