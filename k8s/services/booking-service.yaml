@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: booking-service
-          image: aruhehe/railway-booking-service:latest
+          image: aruhehe/railway-booking-service:4
           ports:
             - containerPort: 4005
           env:

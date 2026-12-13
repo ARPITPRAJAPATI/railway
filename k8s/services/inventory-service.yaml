@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: inventory-service
-          image: aruhehe/railway-inventory-service:latest
+          image: aruhehe/railway-inventory-service:4
           ports:
             - containerPort: 4007
           env:
