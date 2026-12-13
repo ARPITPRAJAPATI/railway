@@ -3,8 +3,8 @@ FROM node:20-alpine
 WORKDIR /app/admin-service
 
 COPY shared /app/shared
-COPY admin-service/package*.json ./
-RUN npm ci --omit=dev || npm install --omit=dev
+COPY admin-service/package.json ./
+RUN npm install --omit=dev
 
 COPY admin-service/ ./
 

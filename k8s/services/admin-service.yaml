@@ -23,6 +23,13 @@ spec:
           env:
             - name: PORT
               value: "4002"
+            - name: KAFKA_CLIENT_ID
+              value: "admin-service"
+            - name: INTERNAL_SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: railway-secrets
+                  key: INTERNAL_SERVICE_KEY
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
