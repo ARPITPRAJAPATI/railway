@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: api-gateway
-          image: aruhehe/railway-api-gateway:latest
+          image: aruhehe/railway-api-gateway:4
           ports:
             - containerPort: 4000
           env:
